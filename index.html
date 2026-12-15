@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ЭМЦ · Менежер & ХАБ туслах</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Менежер">
+<script>
+window.API_URL = 'https://script.google.com/macros/s/AKfycbywPPaehBLb-EKIG9PrClbYGbjzDsW9D52A7Nf1iNMnR4-iHxHsPoqK_g7f-kUSiju7Iw/exec';
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+var deferredInstall = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    var ua = navigator.userAgent || '';
+    var done = false; try { done = localStorage.getItem('mh_install_hint') === '1'; } catch (e) {}
+    if (standalone || done || !/Mobi|Android|iPhone|iPad/i.test(ua)) return;
+    var ios = /iPhone|iPad/i.test(ua), wechat = /MicroMessenger/i.test(ua);
+    var msg = wechat ? (ios ? 'Апп болгох: баруун дээд <b>⋯</b> → <b>Open in Safari</b> → <b>Share ⬆️</b> → <b>Add to Home Screen</b>.'
+        : 'Апп болгох: баруун дээд <b>⋯</b> → <b>Open in Browser</b> → тэнд <b>⋮</b> → <b>Add to Home screen</b>.')
+      : ios ? 'Апп шиг ашиглах: доод талын <b>Share ⬆️</b> → <b>Add to Home Screen</b>.'
+      : 'Апп шиг ашиглах: <b>⋮</b> цэс → <b>Add to Home screen / Install app</b>.';
+    var b = document.createElement('div');
+    b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#1f3a5f;color:#fff;padding:10px 12px;border-radius:12px;font:14px/1.4 Arial;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    b.innerHTML = '📲 ' + msg + (deferredInstall ? ' <button id="instBtn" style="margin-left:6px;background:#f5a623;border:0;border-radius:8px;padding:4px 10px;font-weight:bold">Суулгах</button>' : '') +
+      ' <span id="instX" style="float:right;cursor:pointer;padding:0 4px">✕</span>';
+    document.body.appendChild(b);
+    function close() { b.remove(); try { localStorage.setItem('mh_install_hint', '1'); } catch (e) {} }
+    document.getElementById('instX').onclick = close;
+    var ib = document.getElementById('instBtn');
+    if (ib) ib.onclick = function () { deferredInstall.prompt(); deferredInstall.userChoice.then(close); };
+  }, 2500);
+});
+</script>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#1d2430;--mute:#6b7585;--line:#e3e7ee;--pri:#1f3a5f;--pri2:#e8f0fc;--ok:#1e8e4e;--warn:#c0392b;--hab:#d9822b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  header.hab{background:var(--hab)}
+  header b{font-size:16px}
+  header .who{margin-left:auto;font-size:12px;opacity:.9;text-align:right}
+  header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:6px;padding:5px 8px;font-size:12px}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:46px;z-index:4}
+  nav button{flex:1;border:0;background:none;padding:11px 2px;font-size:13px;color:var(--mute);border-bottom:3px solid transparent}
+  nav button.on{color:var(--pri);border-bottom-color:var(--pri);font-weight:600}
+  main{max-width:760px;margin:0 auto;padding:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+  .hide{display:none!important}
+  input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+  textarea{resize:vertical}
+  .btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.ghost{background:var(--pri2);color:var(--pri)}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:8px;align-items:center}
+  .grow{flex:1}
+  label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+  /* login */
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+  .role{border:2px solid var(--line);border-radius:10px;padding:16px 8px;text-align:center;background:#fff;cursor:pointer;font-weight:600}
+  .role .ic{font-size:30px;display:block;margin-bottom:6px}
+  .role.on{border-color:var(--pri);background:var(--pri2)}
+  .role small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:3px}
+  .err{color:var(--warn);font-size:13px;min-height:18px;margin-top:6px}
+  /* chat */
+  #msgs{display:flex;flex-direction:column;gap:8px;padding-bottom:140px}
+  .m{max-width:88%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.45;word-wrap:break-word}
+  .m.u{align-self:flex-end;background:var(--pri);color:#fff;border-bottom-right-radius:3px}
+  .m.b{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+  .m.sys{align-self:center;background:none;color:var(--mute);font-size:13px}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+  .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:13px;white-space:nowrap}
+  .composer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px 12px}
+  .composer .in{max-width:760px;margin:0 auto}
+  .composer textarea{min-height:44px;max-height:120px}
+  /* report */
+  pre.rep{white-space:pre-wrap;font-family:inherit;margin:0;line-height:1.55}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+  .kpi b{display:block;font-size:20px}
+  .kpi span{font-size:11px;color:var(--mute)}
+  @media(max-width:480px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  /* requests */
+  .req{border-left:4px solid var(--line);padding:10px 12px;background:#fff;border-radius:8px;margin-bottom:8px;border:1px solid var(--line)}
+  .req.urgent{border-left:4px solid var(--warn)}
+  .req .top{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+  .tag{background:var(--pri2);color:var(--pri);padding:1px 7px;border-radius:10px;font-size:12px}
+  .tag.Шинэ{background:#fdecea;color:var(--warn)}
+  .tag.Хийгдэж{background:#fff4e0;color:#b36b00}
+  .tag.Шийдсэн{background:#e6f5ec;color:var(--ok)}
+  .req .txt{margin:6px 0;white-space:pre-wrap}
+  .req .note{font-size:12px;color:var(--mute);white-space:pre-wrap}
+  .req .acts{display:flex;gap:6px;margin-top:6px}
+  .req .acts button{font-size:12px;padding:5px 9px}
+  .mrow{display:grid;grid-template-columns:44px 1fr 150px;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .mrow b{font-size:14px}.mrow .drv{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mrow .bd{grid-column:1/3;font-size:12px;color:var(--mute)}.mrow select{padding:6px;font-size:13px}
+  .mrow .ed{grid-column:3;justify-self:end;border:0;background:none;font-size:12px;color:var(--pri);padding:0}
+  .mrow input{grid-column:1/4;padding:6px 8px;font-size:13px}.mrow.ok{background:#f3fbf6}.mrow.bad{background:#fff6f0}
+  .mcount{font-size:13px;color:var(--mute);margin:6px 0}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+  .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 4px;font:inherit;font-size:13px;font-weight:600}
+  .seg button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+  .inv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .inv.low b{color:var(--warn)}
+  .sp{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .sp .t{color:var(--mute);font-size:12px}
+  .ph{max-width:120px;max-height:120px;border-radius:8px;margin-top:6px;display:block}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- Нэвтрэх -->
+<div id="login">
+  <header><b>🚛 ЭМЦ · Менежер & ХАБ туслах</b></header>
+  <main>
+    <div class="card">
+      <div style="font-weight:600">Нэрээ сонгоно уу</div>
+      <div class="roles">
+        <div class="role" data-r="transport" data-n="Г.Батмагнай"><span class="ic">🚛</span>Г.Батмагнай<small>Тээврийн менежер</small></div>
+        <div class="role" data-r="hab" data-n="М.Сэргэлэнбаатар"><span class="ic">🦺</span>М.Сэргэлэнбаатар<small>ХАБ ажилтан</small></div>
+      </div>
+      <label>Нэвтрэх код</label>
+      <input id="lpin" type="password" inputmode="numeric" placeholder="••••">
+      <div class="err" id="lerr"></div>
+      <button class="btn" id="lbtn" style="width:100%;margin-top:6px">Нэвтрэх</button>
+    </div>
+    <div style="font-size:12px;color:var(--mute);text-align:center">Код мартсан бол AI ажилтанд хандана уу.</div>
+  </main>
+</div>
+
+<!-- Апп -->
+<div id="app" class="hide">
+  <header id="hdr"><b id="htitle">🚛 Туслах</b><div class="who" id="who"></div><button onclick="logout()">Гарах</button></header>
+  <nav>
+    <button data-t="chat" class="on">💬 Чат</button>
+    <button data-t="rep">📊 Тойм</button>
+    <button data-t="wr">🧾 Тайлан</button>
+    <button data-t="sp">🧰 Сэлбэг</button>
+    <button data-t="req">📝 Хүсэлт</button>
+  </nav>
+
+  <main>
+    <!-- Чат -->
+    <section id="t-chat">
+      <div id="msgs"></div>
+    </section>
+
+    <!-- Тайлан -->
+    <section id="t-rep" class="hide">
+      <div class="card row">
+        <input type="date" id="rdate" class="grow">
+        <button class="btn" onclick="loadReport()">Харах</button>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card"><pre class="rep" id="rtext">…</pre></div>
+      <button class="btn ghost" id="rmail" onclick="mailReport()">✉️ Тайланг имэйлээр илгээх (менежер + ХАБ)</button>
+    </section>
+
+
+    <!-- Ажилтны өдрийн ажлын тайлан -->
+    <section id="t-wr" class="hide">
+      <div class="card">
+        <div style="font-weight:700;text-align:center">АЖИЛТНЫ ӨДРИЙН АЖЛЫН ТАЙЛАН</div>
+        <div style="font-size:12px;color:var(--mute);text-align:center;margin-bottom:6px">Энх Мөнх Цолмон ХХК · <span id="w_state"></span></div>
+        <div class="row"><div class="grow"><label>Огноо</label><input type="date" id="w_date" onchange="loadWR()"></div>
+          <div class="grow"><label>Албан тушаал</label><input id="w_position"></div></div>
+        <label>Ажилтны нэр</label><input id="w_name">
+      </div>
+      <div class="card">
+        <div class="row"><b class="grow">🚛 Машин бүрээр</b><button class="btn ghost" style="padding:6px 10px;font-size:13px" onclick="allWorked()">Бусдыг ✅</button></div>
+        <div style="font-size:12px;color:var(--mute)">Падаан, цэнэг, ХАБ хүснэгтээс автоматаар. Зөвхөн төлвийг сонгоод, хэрэгтэй бол тэмдэглэл бичнэ.</div>
+        <div class="mcount" id="w_mcount"></div>
+        <div id="w_machines"></div>
+      </div>
+      <div class="card">
+        <b>1. Өдөрт хийж гүйцэтгэсэн ажил</b>
+        <label>Хийгдсэн ажил, засвар үйлчилгээ, авсан сэлбэг хэрэгсэл</label>
+        <textarea id="w_work" rows="7"></textarea>
+      </div>
+      <div class="card">
+        <b>2. Өдрийн ажлын хураангуй үзүүлэлт</b>
+        <div style="font-size:12px;color:var(--mute)">Хүснэгтээс автоматаар бөглөсөн, шаардлагатай бол засна.</div>
+        <div class="kpis" style="margin-top:8px;align-items:end">
+          <div><label>Нийт ажилласан ажилтан</label><input type="number" id="w_workers" min="0"></div>
+          <div><label>Зааварчилгаанд хамрагдсан</label><input type="number" id="w_instructed" min="0"></div>
+          <div><label>Илэрсэн зөрчил</label><input type="number" id="w_violFound" min="0"></div>
+          <div><label>Арилгасан зөрчил</label><input type="number" id="w_violFixed" min="0"></div>
+          <div><label>Шийдвэрлээгүй асуудал</label><input type="number" id="w_unresolved" min="0"></div>
+        </div>
+      </div>
+      <div class="card">
+        <b>3. Осол, эрсдэл, зөрчлийн мэдээлэл</b>
+        <div class="row"><div class="grow"><label>Зам тээврийн осол гарсан эсэх</label><select id="w_accident"><option>Үгүй</option><option>Тийм</option></select></div>
+          <div class="grow"><label>Осолд дөхсөн тохиолдол</label><select id="w_nearMiss"><option>Үгүй</option><option>Тийм</option></select></div></div>
+        <label>Илэрсэн аюул, эрсдэл</label><textarea id="w_risks" rows="2"></textarea>
+        <label>Авсан арга хэмжээ</label><textarea id="w_actions" rows="2"></textarea>
+      </div>
+      <div class="card">
+        <b>4. Удирдлагад танилцуулах санал, хүсэлт, тулгамдсан асуудал</b>
+        <textarea id="w_proposals" rows="4" style="margin-top:8px"></textarea>
+        <label>Тайлан гаргасан</label><input id="w_reporter">
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn" id="w_save" onclick="saveWR(false)">💾 Хадгалах</button>
+        <button class="btn" onclick="saveWR(true)">✉️ Хадгалж удирдлагад илгээх</button>
+        <button class="btn ghost" onclick="printWR()">🖨️ Хэвлэх / PDF</button>
+        <button class="btn ghost" onclick="loadWR(true)">↻ Дахин ачаалах</button>
+      </div>
+      <div class="err" id="w_err"></div>
+    </section>
+
+    <!-- Сэлбэг олголт -->
+    <section id="t-sp" class="hide">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px">🧰 Сэлбэг олголт</div>
+        <div class="seg">
+          <button data-s="Кемп" class="on" onclick="spMode('Кемп')">🏕 Кемпээс</button>
+          <button data-s="Дэлгүүр" onclick="spMode('Дэлгүүр')">🏪 Дэлгүүрээс</button>
+          <button data-s="Орлого" onclick="spMode('Орлого')">📦 Орлого</button>
+        </div>
+        <div style="font-size:12px;color:var(--mute)" id="sp_hint"></div>
+
+        <div id="sp_campRow"><label>Сэлбэг (кемпийн агуулах)</label><select id="sp_itemSel" onchange="spShowStock()"></select>
+          <div class="mcount" id="sp_stock"></div></div>
+        <div id="sp_nameRow" class="hide"><label>Сэлбэгийн нэр</label><input id="sp_itemTxt" list="sp_names" placeholder="ж. тоормосны колодка"><datalist id="sp_names"></datalist></div>
+
+        <div class="row"><div class="grow"><label>Тоо</label><input type="number" id="sp_qty" min="0" step="any" inputmode="decimal"></div>
+          <div class="grow" id="sp_unitRow"><label>Нэгж</label><input id="sp_unit" value="ш"></div></div>
+
+        <div id="sp_shopRow" class="hide"><div class="row"><div class="grow"><label>Дэлгүүр</label><input id="sp_shop" placeholder="дэлгүүрийн нэр"></div>
+          <div class="grow"><label>Үнэ (₮)</label><input type="number" id="sp_price" inputmode="numeric"></div></div></div>
+
+        <div id="sp_photoRow" class="hide"><label id="sp_photoLbl">📷 Падааны зураг</label>
+          <input type="file" id="sp_photo" accept="image/*" capture="environment" onchange="spPhoto()"><img id="sp_prev" class="ph hide"></div>
+
+        <div id="sp_recvRow"><label>Хүлээн авсан</label><select id="sp_recv" onchange="spRecv()"></select>
+          <input id="sp_recvTxt" class="hide" placeholder="хүлээн авсан хүний нэр" style="margin-top:6px"></div>
+        <div id="sp_machRow"><label>Машин</label><select id="sp_machine"></select></div>
+        <label>Тэмдэглэл</label><input id="sp_note" placeholder="ж. хуучныг буцааж авсан">
+        <button class="btn" id="sp_btn" style="width:100%;margin-top:10px" onclick="spSave()">Олгох</button>
+        <div class="err" id="sp_err"></div>
+      </div>
+      <div class="card"><div class="row"><b class="grow">📦 Кемпийн үлдэгдэл</b><button class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="spLoad()">↻</button></div><div id="sp_inv"></div></div>
+      <div class="card"><b>🕘 Сүүлийн олголт</b><div id="sp_recent"></div></div>
+    </section>
+
+    <!-- Хүсэлт -->
+    <section id="t-req" class="hide">
+      <div class="card">
+        <div style="font-weight:600">Шинэ хүсэлт, мэдэгдэл</div>
+        <label>Төрөл</label>
+        <select id="qtype">
+          <option>ХАБ зөрчил</option><option>Хурдны зөрчил</option><option>Осол, эвдрэл</option>
+          <option>Сэлбэг, засвар</option><option>Падаан, ачаалал</option><option>Жолооч солих, чөлөө</option>
+          <option>Цаг агаар, зам</option><option>Бусад</option>
+        </select>
+        <label>Машин (заавал биш)</label>
+        <select id="qmachine"><option value="">—</option></select>
+        <label>Тайлбар</label>
+        <textarea id="qtext" rows="3" placeholder="Юу болсон, юу хийх хэрэгтэй вэ?"></textarea>
+        <label class="row" style="color:var(--ink);font-size:14px"><input type="checkbox" id="qurg" style="width:auto"> 🚨 Яаралтай (захиралд CC очно)</label>
+        <button class="btn" id="qbtn" style="width:100%;margin-top:8px" onclick="sendReq()">Бүртгэх</button>
+        <div class="err" id="qerr"></div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <b class="grow">Бүртгэлүүд</b>
+        <select id="qfilter" style="width:auto" onchange="loadReqs()"><option value="1">Нээлттэй</option><option value="0">Бүгд</option></select>
+      </div>
+      <div id="qlist"></div>
+    </section>
+  </main>
+
+  <div class="composer" id="composer">
+    <div class="in">
+      <div class="chips" id="chips"></div>
+      <div class="row">
+        <textarea id="q" class="grow" rows="1" placeholder="Асуултаа бичнэ үү… (ж. YX517 энэ 7 хоногт хэдэн рейс хийсэн бэ?)"></textarea>
+        <button class="btn" id="sendBtn" onclick="ask()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var S = {token:null, role:null, name:'', history:[]};
+var CHIPS = {
+  transport: [
+    ['🦺 Өнөөдрийн ХАБ', {quick:'hab'}], ['📄 Дутуу мэдээ', {quick:'missing'}], ['🔧 Сэлбэг', {quick:'spares'}],
+    ['⚖️ Хэт ачаалал гэж?', 'Хэт ачаалал гэж хэдэн тонноос дээш вэ, юу хийх ёстой вэ?'],
+    ['📊 7 хоногийн дүн', 'Сүүлийн 7 хоногийн падаан, тонн, цэнэгийг товч дүгнэ.'],
+    ['🚛 Машин…', {machine:true}]
+  ],
+  hab: [
+    ['🦺 Өнөөдрийн ХАБ', {quick:'hab'}], ['⏰ ХАБ хэзээ?', 'ХАБ гарын үсгийг хэдэн цагаас өмнө зурах ёстой, би хэзээ шалгах вэ?'],
+    ['🚫 Хориглох зүйлс', 'Журмын дагуу жолоочид хориглох зүйлс юу вэ?'],
+    ['🏎️ Хурдны хязгаар', 'Хурдны хязгаар болон зөрчилтэй жолоочтой хэрхэн ажиллах вэ?'],
+    ['📄 Дутуу мэдээ', {quick:'missing'}], ['🚛 Машин…', {machine:true}]
+  ]
+};
+var MACHINES = []; for (var i=501;i<=530;i++) MACHINES.push('YX'+i);
+
+function $(id){return document.getElementById(id)}
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){return null}}
+function call(fn){ var args=[].slice.call(arguments,1);
+  return fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:fn,args:args})})
+    .then(function(r){return r.json();},function(){throw new Error('Сүлжээ тасарсан бололтой. Интернэтээ шалгаад дахин оролдоорой.');})
+    .then(function(j){
+      if(j.ok) return j.data;
+      if(String(j.error).indexOf('SESSION_EXPIRED')>=0){ logout(true); throw new Error('Холболт дууссан. Дахин нэвтэрнэ үү.'); }
+      throw new Error(j.error||'Алдаа гарлаа');
+    });
+}
+
+/* ---- Нэвтрэх ---- */
+var pickRole = store('mh_role') || '';
+document.querySelectorAll('.role').forEach(function(el){
+  if(el.dataset.r===pickRole) el.classList.add('on');
+  el.onclick=function(){document.querySelectorAll('.role').forEach(function(x){x.classList.remove('on')});el.classList.add('on');pickRole=el.dataset.r;$('lerr').textContent='';$('lpin').focus();};
+});
+function pickName(){var el=document.querySelector('.role[data-r="'+pickRole+'"]');return el?el.dataset.n:'';}
+$('lbtn').onclick = function(){
+  if(!pickRole){$('lerr').textContent='Нэрээ сонгоно уу.';return;}
+  $('lbtn').disabled=true; $('lerr').innerHTML='<span class="spin"></span>';
+  call('login', pickRole, $('lpin').value, pickName()).then(function(r){
+    store('mh_role',pickRole); store('mh_name',pickName()); store('mh_tok',r.token); store('mh_tokrole',r.role); store('mh_tokname',r.name);
+    start(r);
+  }).catch(function(e){$('lerr').textContent=e.message;}).then(function(){$('lbtn').disabled=false;});
+};
+$('lpin').addEventListener('keydown',function(e){if(e.key==='Enter')$('lbtn').click();});
+
+function start(r){
+  S.token=r.token; S.role=r.role; S.name=r.name;
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('hdr').className = r.role==='hab'?'hab':'';
+  $('htitle').textContent = (r.role==='hab'?'🦺 ':'🚛 ') + (r.roleName||'') ;
+  $('who').textContent = r.name;
+  $('rdate').value = r.today || new Date().toISOString().slice(0,10);
+  var sel=$('qmachine'); if(sel.options.length<2) MACHINES.forEach(function(m){var o=document.createElement('option');o.textContent=m;sel.appendChild(o);});
+  renderChips();
+  if(!$('msgs').children.length) addMsg('b','Сайн байна уу, '+r.name+'! Би журам, рейс, машин, ХАБ-ын мэдээллээс хариулна. Доорх товчоор эхэлж болно.');
+}
+function logout(expired){
+  store('mh_tok',null); S.token=null;
+  $('app').classList.add('hide'); $('login').classList.remove('hide'); $('lpin').value='';
+  if(expired) $('lerr').textContent='Холболт дууссан тул дахин нэвтэрнэ үү.';
+}
+(function resume(){var t=store('mh_tok'); if(t) start({token:t, role:store('mh_tokrole'), name:store('mh_tokname'), roleName: store('mh_tokrole')==='hab'?'ХАБ ажилтан':'Тээврийн менежер'});})();
+
+/* ---- Табууд ---- */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on');
+    ['chat','rep','wr','sp','req'].forEach(function(t){$('t-'+t).classList.toggle('hide', t!==b.dataset.t)});
+    $('composer').classList.toggle('hide', b.dataset.t!=='chat');
+    if(b.dataset.t==='rep') loadReport();
+    if(b.dataset.t==='req') loadReqs();
+    if(b.dataset.t==='sp' && !SP.loaded) spLoad();
+    if(b.dataset.t==='wr' && !$('w_date').value) { $('w_date').value=$('rdate').value; loadWR(); }
+  };
+});
+
+/* ---- Чат ---- */
+function addMsg(cls, text){ var d=document.createElement('div'); d.className='m '+cls; d.textContent=text; $('msgs').appendChild(d); window.scrollTo(0,document.body.scrollHeight); return d; }
+function renderChips(){
+  var c=$('chips'); c.innerHTML='';
+  (CHIPS[S.role]||CHIPS.transport).forEach(function(ch){
+    var b=document.createElement('button'); b.textContent=ch[0];
+    b.onclick=function(){
+      if(typeof ch[1]==='string'){ $('q').value=ch[1]; ask(); }
+      else if(ch[1].quick){ quick(ch[1].quick, ch[0]); }
+      else if(ch[1].machine){ var m=prompt('Машины код (501–530):',''); if(m){ m=m.toUpperCase().replace(/\s/g,''); if(!/^YX/.test(m)) m='YX'+m; if(MACHINES.indexOf(m)<0){alert('Буруу код');return;} quick(m, '🚛 '+m); } }
+    };
+    c.appendChild(b);
+  });
+}
+function quick(kind,label){
+  addMsg('u',label); var w=addMsg('b',''); w.innerHTML='<span class="spin"></span>';
+  call('quickInfo',S.token,kind).then(function(t){w.textContent=t||'—'; S.history.push({role:'user',text:label},{role:'model',text:t});})
+  .catch(function(e){w.textContent='⚠️ '+e.message;});
+}
+function ask(){
+  var q=$('q').value.trim(); if(!q) return;
+  $('q').value=''; addMsg('u',q); var w=addMsg('b',''); w.innerHTML='<span class="spin"></span> бодож байна…';
+  $('sendBtn').disabled=true;
+  call('chat',S.token,q,S.history.slice(-6)).then(function(r){
+    w.textContent=r.text; S.history.push({role:'user',text:q},{role:'model',text:r.text});
+  }).catch(function(e){w.textContent='⚠️ '+e.message;}).then(function(){$('sendBtn').disabled=false;});
+}
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}});
+
+/* ---- Тайлан ---- */
+function loadReport(){
+  $('rtext').innerHTML='<span class="spin"></span>'; $('kpis').innerHTML='';
+  call('dailyReport',S.token,$('rdate').value).then(function(r){
+    $('rtext').textContent=r.text; var d=r.data;
+    var k=[[d.rest?'—':d.hab.done+'/'+d.active,'ХАБ гарын үсэг'],[d.padaan.count,'Падаан'],[d.padaan.tons.toFixed(0)+' тн','Цэвэр жин'],[Math.round(d.charge.kwh),'Цэнэг kWh']];
+    $('kpis').innerHTML=k.map(function(x){return '<div class="kpi"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('');
+  }).catch(function(e){$('rtext').textContent='⚠️ '+e.message;});
+}
+function mailReport(){
+  if(!confirm($('rdate').value+'-ны тайланг менежер, ХАБ ажилтан руу имэйлээр илгээх үү?')) return;
+  $('rmail').disabled=true;
+  call('emailReport',S.token,$('rdate').value).then(function(m){alert('✅ '+m);}).catch(function(e){alert('⚠️ '+e.message);}).then(function(){$('rmail').disabled=false;});
+}
+
+/* ---- Хүсэлт ---- */
+function sendReq(){
+  var f={type:$('qtype').value, machine:$('qmachine').value, text:$('qtext').value, urgent:$('qurg').checked};
+  if(!f.text.trim()){$('qerr').textContent='Тайлбар бичнэ үү.';return;}
+  $('qbtn').disabled=true; $('qerr').innerHTML='<span class="spin"></span>';
+  call('addRequest',S.token,f).then(function(id){
+    $('qerr').textContent='✅ Бүртгэлээ: '+id+' (нөгөө талд имэйл очлоо)'; $('qtext').value=''; $('qurg').checked=false; loadReqs();
+  }).catch(function(e){$('qerr').textContent='⚠️ '+e.message;}).then(function(){$('qbtn').disabled=false;});
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+function loadReqs(){
+  $('qlist').innerHTML='<span class="spin"></span>';
+  call('listRequests',S.token,$('qfilter').value==='1').then(function(rows){
+    if(!rows.length){$('qlist').innerHTML='<div class="card" style="color:var(--mute)">Бүртгэл алга.</div>';return;}
+    $('qlist').innerHTML=rows.map(function(q){
+      var st=q['Төлөв']||'Шинэ', stc=st.split(' ')[0];
+      return '<div class="req'+(q['Яаралтай']==='Тийм'?' urgent':'')+'">'+
+        '<div class="top"><b>'+esc(q.ID)+'</b><span>'+esc(q['Огноо цаг'])+'</span><span class="tag">'+esc(q['Төрөл'])+'</span>'+
+        (q['Машин']?'<span class="tag">'+esc(q['Машин'])+(q['Жолооч']?' · '+esc(q['Жолооч']):'')+'</span>':'')+
+        '<span class="tag '+esc(stc)+'">'+esc(st)+'</span></div>'+
+        '<div class="txt">'+(q['Яаралтай']==='Тийм'?'🚨 ':'')+esc(q['Тайлбар'])+'</div>'+
+        '<div class="note">'+esc(q['Илгээсэн үүрэг'])+' · '+esc(q['Нэр'])+(q['Шийдвэр, тэмдэглэл']?'\n'+esc(q['Шийдвэр, тэмдэглэл']):'')+'</div>'+
+        (st!=='Шийдсэн'?'<div class="acts"><button class="btn ghost" onclick="setSt(\''+esc(q.ID)+'\',\'Хийгдэж байна\')">⏳ Хийгдэж байна</button><button class="btn" onclick="setSt(\''+esc(q.ID)+'\',\'Шийдсэн\')">✅ Шийдсэн</button></div>':'')+
+        '</div>';
+    }).join('');
+  }).catch(function(e){$('qlist').textContent='⚠️ '+e.message;});
+}
+function setSt(id,st){
+  var note=prompt(st+' – тэмдэглэл (заавал биш):','');
+  if(note===null) return;
+  call('updateRequest',S.token,id,st,note).then(loadReqs).catch(function(e){alert('⚠️ '+e.message);});
+}
+
+/* ---- Ажилтны өдрийн ажлын тайлан ---- */
+var WF=['date','name','position','work','workers','instructed','violFound','violFixed','unresolved','accident','nearMiss','risks','actions','proposals','reporter'];
+function loadWR(){
+  $('w_err').innerHTML='<span class="spin"></span>'; $('w_state').textContent='';
+  call('workReportPrefill',S.token,$('w_date').value).then(function(r){
+    WF.forEach(function(k){ if($('w_'+k)) $('w_'+k).value = r.form[k]==null?'':r.form[k]; });
+    S.machines = r.form.machines || []; renderMachines();
+    $('w_state').textContent = r.saved ? '✅ Хадгалсан тайлан' : '✏️ Ноорог – хүснэгтээс бөглөсөн, шалгаад хадгална уу';
+    $('w_err').textContent='';
+  }).catch(function(e){$('w_err').textContent='⚠️ '+e.message;});
+}
+function wrData(){ var f={}; WF.forEach(function(k){ f[k]=$('w_'+k).value; }); f.machines=readMachines(); return f; }
+var ST=[['','— сонгох'],['Ажилласан','✅ Ажилласан'],['Засварт','🔧 Засварт'],['Зогссон','⛔ Зогссон'],['Амралт','💤 Амралт']];
+function renderMachines(){
+  $('w_machines').innerHTML=(S.machines||[]).map(function(m,i){
+    var bd=(m.padaan?'📄 '+m.padaan+' · '+m.tons+'тн':'📄 —')+'  '+(m.charge?'⚡':'')+'  '+(m.hab?'🦺✓':'🦺✗');
+    return '<div class="mrow" id="mr'+i+'"><b>'+esc(m.machine.replace('YX',''))+'</b><span class="drv">'+esc(m.driver)+'</span>'+
+      '<select onchange="mChange()" id="ms'+i+'">'+ST.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===m.status?' selected':'')+'>'+s[1]+'</option>'}).join('')+'</select>'+
+      '<span class="bd">'+bd+'</span><button class="ed" onclick="showNote('+i+')">✏️ тэмдэглэл</button>'+
+      '<input id="mn'+i+'" placeholder="засвар, сэлбэг, шалтгаан…" value="'+esc(m.note||'')+'"'+(m.note?'':' style="display:none"')+'>'+'</div>';
+  }).join('') || '<div style="color:var(--mute)">Жолоочийн жагсаалт хоосон.</div>';
+  mChange(true);
+}
+function readMachines(){ return (S.machines||[]).map(function(m,i){ var o={}; for(var k in m) o[k]=m[k]; o.status=$('ms'+i).value; o.note=$('mn'+i).value.trim(); return o; }); }
+function mChange(init){
+  var c={}, ms=readMachines();
+  ms.forEach(function(m,i){ c[m.status||'—']=(c[m.status||'—']||0)+1; var bad=m.status==='Засварт'||m.status==='Зогссон'; $('mr'+i).className='mrow'+(m.status==='Ажилласан'?' ok':bad?' bad':''); if(bad) $('mn'+i).style.display=''; });
+  $('w_mcount').textContent='✅ '+(c['Ажилласан']||0)+'  🔧 '+(c['Засварт']||0)+'  ⛔ '+(c['Зогссон']||0)+'  💤 '+(c['Амралт']||0)+'  — '+(c['—']||0)+' сонгоогүй';
+  if(!init) $('w_workers').value=c['Ажилласан']||0;
+}
+function showNote(i){ var e=$('mn'+i); e.style.display=''; e.focus(); }
+function allWorked(){ (S.machines||[]).forEach(function(m,i){ if(!$('ms'+i).value) $('ms'+i).value='Ажилласан'; }); mChange(); }
+function saveWR(mail){
+  if(mail && !confirm('Тайланг хадгалаад үйл ажиллагааны захирал болон нөгөө ажилтан руу имэйлээр илгээх үү?')) return;
+  var f=wrData(); f.sendEmail=!!mail;
+  $('w_err').innerHTML='<span class="spin"></span>';
+  call('saveWorkReport',S.token,f).then(function(m){$('w_err').textContent='✅ '+m; $('w_state').textContent='✅ Хадгалсан тайлан';})
+  .catch(function(e){$('w_err').textContent='⚠️ '+e.message;});
+}
+function printWR(){
+  var f=wrData(), p=f.date.split('-');
+  var line=function(t){return '<div class="ln">'+esc(t||'').replace(/\n/g,'<br>')+'</div>';};
+  var h='<html><head><meta charset="utf-8"><title>Өдрийн ажлын тайлан '+esc(f.date)+'</title><style>'+
+    'body{font-family:"Times New Roman",serif;font-size:13pt;margin:18mm 20mm;color:#000}h2{text-align:center;font-size:15pt;margin:0 0 14px}'+
+    'h3{font-size:13pt;margin:14px 0 6px}.ln{border-bottom:1px dotted #000;min-height:22px;padding:2px 0;line-height:1.5}'+
+    'ul{margin:4px 0;padding-left:20px}li{margin:3px 0}.sig{margin-top:28px;line-height:2.2}</style></head><body>'+
+    '<h2>АЖИЛТНЫ ӨДРИЙН АЖЛЫН ТАЙЛАН</h2>'+
+    '<div>Байгууллагын нэр: <b>Энх Мөнх Цолмон ХХК</b></div>'+
+    '<div>Огноо: '+esc(p[0])+' оны '+esc(p[1])+' сарын '+esc(p[2])+' өдөр</div>'+
+    '<div>Ажилтны нэр: '+esc(f.name)+'</div><div>Албан тушаал: '+esc(f.position)+'</div>'+
+    '<h3>1. Өдөрт хийж гүйцэтгэсэн ажил</h3><div style="font-style:italic">Хийгдсэн ажил, засвар үйлчилгээ, авсан сэлбэг хэрэгсэл</div>'+line(f.work)+
+    '<h3>2. Өдрийн ажлын хураангуй үзүүлэлт</h3><ul><li>Нийт ажилласан ажилтны тоо: <b>'+esc(f.workers)+'</b></li>'+
+    '<li>Зааварчилгаанд хамрагдсан ажилтан: <b>'+esc(f.instructed)+'</b></li><li>Илэрсэн зөрчил: <b>'+esc(f.violFound)+'</b></li>'+
+    '<li>Арилгасан зөрчил: <b>'+esc(f.violFixed)+'</b></li><li>Шийдвэрлээгүй асуудал: <b>'+esc(f.unresolved)+'</b></li></ul>'+
+    '<h3>3. Осол, эрсдэл, зөрчлийн мэдээлэл</h3><ul><li>Зам тээврийн осол гарсан эсэх: <b>'+esc(f.accident)+'</b></li>'+
+    '<li>Осолд дөхсөн тохиолдол бүртгэгдсэн эсэх: <b>'+esc(f.nearMiss)+'</b></li><li>Илэрсэн аюул, эрсдэл: '+esc(f.risks||'—')+'</li>'+
+    '<li>Авсан арга хэмжээ: '+esc(f.actions||'—')+'</li></ul>'+
+    '<h3>4. Удирдлагад танилцуулах санал, хүсэлт, тулгамдсан асуудал</h3>'+line(f.proposals)+
+    (f.machines.length?'<h3>Машин бүрээр</h3><table style="width:100%;border-collapse:collapse;font-size:10.5pt" border="1" cellpadding="3"><tr><th>Машин</th><th>Жолооч</th><th>Төлөв</th><th>Падаан</th><th>ХАБ</th><th>Тэмдэглэл</th></tr>'+
+      f.machines.map(function(m){return '<tr><td>'+esc(m.machine)+'</td><td>'+esc(m.driver)+'</td><td>'+esc(m.status||'—')+'</td><td>'+(m.padaan?m.padaan+' ('+m.tons+'тн)':'—')+'</td><td>'+(m.hab?'✓':'✗')+'</td><td>'+esc(m.note)+'</td></tr>';}).join('')+'</table>':'')+
+    '<div class="sig">Тайлан гаргасан: '+esc(f.reporter)+'<br>Гарын үсэг: ........................................</div>'+
+    '<script>window.onload=function(){window.print()}<\/script></body></html>';
+  var w=window.open('','_blank'); if(!w){alert('Шинэ цонх нээгдсэнгүй (popup хаалттай).');return;} w.document.write(h); w.document.close();
+}
+
+/* ---- Сэлбэг олголт ---- */
+var SP={mode:'Кемп', items:[], drivers:[], photo:null, loaded:false};
+function spLoad(){
+  $('sp_inv').innerHTML='<span class="spin"></span>';
+  call('spareInit',S.token).then(function(r){
+    SP.items=r.items; SP.drivers=r.drivers; SP.loaded=true;
+    $('sp_itemSel').innerHTML='<option value="">— сонгох —</option>'+r.items.map(function(x){return '<option value="'+esc(x.name)+'">'+esc(x.name)+' · '+x.stock+' '+esc(x.unit)+'</option>'}).join('');
+    $('sp_names').innerHTML=r.items.map(function(x){return '<option value="'+esc(x.name)+'">'}).join('');
+    var cur=$('sp_recv').value;
+    $('sp_recv').innerHTML='<option value="">— сонгох —</option>'+r.drivers.map(function(d){return '<option value="'+esc(d.name)+'" data-m="'+esc(d.machine)+'">'+esc(d.machine.replace('YX',''))+' · '+esc(d.name)+'</option>'}).join('')+'<option value="__other">Бусад (засварчин г.м.)…</option>';
+    $('sp_recv').value=cur;
+    $('sp_machine').innerHTML='<option value="">—</option>'+MACHINES.map(function(m){return '<option>'+m+'</option>'}).join('');
+    $('sp_inv').innerHTML=r.items.map(function(x){var low=x.min&&x.stock<=x.min;return '<div class="inv'+(low?' low':'')+'"><span>'+esc(x.name)+'</span><b>'+x.stock+' '+esc(x.unit)+(low?' ⚠️':'')+'</b></div>'}).join('')||'<div style="color:var(--mute);font-size:13px">Агуулах хоосон. «📦 Орлого»-оор сэлбэг оруулна уу.</div>';
+    $('sp_recent').innerHTML=r.recent.map(function(x){
+      var ic=x.type==='Кемп'?'🏕':x.type==='Дэлгүүр'?'🏪':'📦';
+      return '<div class="sp">'+ic+' <b>'+esc(x.item)+'</b> ×'+esc(x.qty)+' '+esc(x.unit)+(x.machine?' → '+esc(x.machine):'')+(x.receiver?' · '+esc(x.receiver):'')+
+        (x.photo?' · <a href="'+esc(x.photo)+'" target="_blank">падаан</a>':'')+'<div class="t">'+esc(x.time)+' · '+esc(x.by)+(x.left!==''?' · үлдэгдэл '+esc(x.left):'')+'</div></div>'}).join('')||'<div style="color:var(--mute);font-size:13px">Одоогоор бүртгэл алга.</div>';
+    spMode(SP.mode,true); spShowStock();
+  }).catch(function(e){$('sp_inv').textContent='⚠️ '+e.message;});
+}
+function spMode(m,keep){
+  SP.mode=m;
+  document.querySelectorAll('.seg button').forEach(function(b){b.classList.toggle('on',b.dataset.s===m)});
+  var camp=m==='Кемп', shop=m==='Дэлгүүр', inc=m==='Орлого';
+  $('sp_campRow').classList.toggle('hide',!camp); $('sp_nameRow').classList.toggle('hide',camp);
+  $('sp_unitRow').classList.toggle('hide',camp);
+  $('sp_shopRow').classList.toggle('hide',camp);
+  $('sp_photoRow').classList.toggle('hide',camp);
+  $('sp_recvRow').classList.toggle('hide',inc); $('sp_machRow').classList.toggle('hide',inc);
+  $('sp_photoLbl').textContent=shop?'📷 Падааны зураг (заавал)':'📷 Падааны зураг (байвал)';
+  $('sp_btn').textContent=inc?'Агуулахад нэмэх':'Олгох';
+  $('sp_hint').textContent=camp?'Кемпийн агуулахаас олгоно – үлдэгдлээс хасагдана.':shop?'Дэлгүүрээс авч шууд олгосон – падааны зургийг заавал авна.':'Кемпийн агуулах руу ирсэн сэлбэг – үлдэгдэлд нэмэгдэнэ.';
+  if(!keep) $('sp_err').textContent='';
+}
+function spShowStock(){
+  var it=SP.items.filter(function(x){return x.name===$('sp_itemSel').value})[0];
+  $('sp_stock').textContent=it?('Үлдэгдэл: '+it.stock+' '+it.unit+(it.min&&it.stock<=it.min?' ⚠️ бага':'')):'';
+}
+function spRecv(){
+  var o=$('sp_recv').selectedOptions[0];
+  $('sp_recvTxt').classList.toggle('hide',$('sp_recv').value!=='__other');
+  if(o&&o.dataset.m) $('sp_machine').value=o.dataset.m;
+}
+function spPhoto(){
+  var f=$('sp_photo').files[0]; SP.photo=null; if(!f) return;
+  var img=new Image(), rd=new FileReader();
+  rd.onload=function(){ img.onload=function(){
+    var k=Math.min(1,1600/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    var url=c.toDataURL('image/jpeg',0.8); SP.photo={data:url.split(',')[1], mime:'image/jpeg'};
+    $('sp_prev').src=url; $('sp_prev').classList.remove('hide');
+  }; img.src=rd.result; };
+  rd.readAsDataURL(f);
+}
+function spSave(){
+  var m=SP.mode, recv=$('sp_recv').value==='__other'?$('sp_recvTxt').value.trim():$('sp_recv').value;
+  var f={type:m, item:m==='Кемп'?$('sp_itemSel').value:$('sp_itemTxt').value.trim(), qty:$('sp_qty').value, unit:$('sp_unit').value,
+    receiver:recv, machine:$('sp_machine').value, shop:$('sp_shop').value, price:$('sp_price').value, note:$('sp_note').value, photo:SP.photo};
+  if(!f.item){$('sp_err').textContent='Сэлбэгээ сонгоно уу.';return;}
+  if(!(+f.qty>0)){$('sp_err').textContent='Тоогоо бичнэ үү.';return;}
+  if(m!=='Орлого'&&!f.receiver){$('sp_err').textContent='Хүлээн авсан хүнийг сонгоно уу.';return;}
+  if(m==='Дэлгүүр'&&!f.photo){$('sp_err').textContent='Падааны зургаа авна уу.';return;}
+  $('sp_btn').disabled=true; $('sp_err').innerHTML='<span class="spin"></span> хадгалж байна…';
+  call('spareSave',S.token,f).then(function(r){
+    $('sp_err').textContent='✅ '+r.id+' · '+r.item+(r.left!==''?' · үлдэгдэл '+r.left+' '+r.unit:'')+(r.low?' ⚠️ бага байна, менежерт мэдэгдлээ':'');
+    ['sp_qty','sp_note','sp_shop','sp_price','sp_itemTxt','sp_recvTxt'].forEach(function(id){$(id).value='';});
+    $('sp_photo').value=''; SP.photo=null; $('sp_prev').classList.add('hide');
+    spLoad();
+  }).catch(function(e){$('sp_err').textContent='⚠️ '+e.message;}).then(function(){$('sp_btn').disabled=false;});
+}
+</script>
+</body>
+</html>
