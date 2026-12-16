@@ -70,12 +70,12 @@ window.addEventListener('load', function () {
   .role small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:3px}
   .err{color:var(--warn);font-size:13px;min-height:18px;margin-top:6px}
   /* chat */
-  #msgs{display:flex;flex-direction:column;gap:8px;padding-bottom:140px}
+  #msgs{display:flex;flex-direction:column;gap:8px;padding-bottom:190px}
   .m{max-width:88%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.45;word-wrap:break-word}
   .m.u{align-self:flex-end;background:var(--pri);color:#fff;border-bottom-right-radius:3px}
   .m.b{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
   .m.sys{align-self:center;background:none;color:var(--mute);font-size:13px}
-  .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
   .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:13px;white-space:nowrap}
   .composer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px 12px}
   .composer .in{max-width:760px;margin:0 auto}
