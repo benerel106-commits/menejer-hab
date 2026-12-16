@@ -113,6 +113,10 @@ window.addEventListener('load', function () {
   .sp{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
   .sp .t{color:var(--mute);font-size:12px}
   .ph{max-width:120px;max-height:120px;border-radius:8px;margin-top:6px;display:block}
+  .rq{padding:10px 0;border-bottom:1px solid var(--line)}
+  .rq .h{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--mute)}
+  .rq .it{font-size:15px;margin:4px 0}.rq .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .rq .acts button{font-size:13px;padding:7px 12px}.badge{background:var(--warn);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:3px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
@@ -222,6 +226,12 @@ window.addEventListener('load', function () {
     <!-- Сэлбэг олголт -->
     <section id="t-sp" class="hide">
       <div class="card">
+        <div class="row"><b class="grow">📥 Жолоочийн сэлбэгийн хүсэлт</b><button class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="rqLoad()">↻</button></div>
+        <div style="font-size:12px;color:var(--mute)">Батлахад үйл ажиллагаа хариуцсан захирал руу «Баталсан сэлбэгийн хүсэлт» имэйл очно.</div>
+        <div id="rq_list"></div>
+        <details style="margin-top:8px"><summary style="font-size:13px;color:var(--mute);cursor:pointer">Шийдсэн хүсэлтүүд</summary><div id="rq_done"></div></details>
+      </div>
+      <div class="card" id="sp_form">
         <div style="font-weight:700;margin-bottom:8px">🧰 Сэлбэг олголт</div>
         <div class="seg">
           <button data-s="Кемп" class="on" onclick="spMode('Кемп')">🏕 Кемпээс</button>
@@ -364,7 +374,7 @@ document.querySelectorAll('nav button').forEach(function(b){
     $('composer').classList.toggle('hide', b.dataset.t!=='chat');
     if(b.dataset.t==='rep') loadReport();
     if(b.dataset.t==='req') loadReqs();
-    if(b.dataset.t==='sp' && !SP.loaded) spLoad();
+    if(b.dataset.t==='sp' && !SP.loaded) { spLoad(); rqLoad(); }
     if(b.dataset.t==='wr' && !$('w_date').value) { $('w_date').value=$('rdate').value; loadWR(); }
   };
 });
@@ -509,6 +519,50 @@ function printWR(){
     '<div class="sig">Тайлан гаргасан: '+esc(f.reporter)+'<br>Гарын үсэг: ........................................</div>'+
     '<script>window.onload=function(){window.print()}<\/script></body></html>';
   var w=window.open('','_blank'); if(!w){alert('Шинэ цонх нээгдсэнгүй (popup хаалттай).');return;} w.document.write(h); w.document.close();
+}
+
+/* ---- Жолоочийн сэлбэгийн хүсэлт ---- */
+var RQ={pending:[]};
+function rqLoad(){
+  $('rq_list').innerHTML='<span class="spin"></span>';
+  call('spareRequests',S.token).then(function(r){
+    RQ.pending=r.pending;
+    var nb=document.querySelector('nav button[data-t=sp]'); nb.innerHTML='🧰 Сэлбэг'+(r.pending.length?'<span class="badge">'+r.pending.length+'</span>':'');
+    $('rq_list').innerHTML=r.pending.map(function(x,i){
+      var urg=/яаралтай/i.test(x.urgency);
+      return '<div class="rq"><div class="h"><span><b>'+esc(x.machine)+'</b> · '+esc(x.driver)+'</span><span>'+esc(x.date)+'</span></div>'+
+        '<div class="it">'+(urg?'🚨 ':'')+esc(x.item)+' <b>×'+esc(x.qty)+'</b>'+(x.urgency?' <span style="font-size:12px;color:'+(urg?'var(--warn)':'var(--mute)')+'">('+esc(x.urgency)+')</span>':'')+
+        (x.photo?' · <a href="'+esc(x.photo)+'" target="_blank">📷 зураг</a>':'')+'</div>'+
+        '<div class="acts"><button class="btn" onclick="rqDecide('+i+',\'Баталсан\')">✅ Батлах</button><button class="btn ghost" onclick="rqDecide('+i+',\'Татгалзсан\')">❌ Татгалзах</button></div><div class="err" id="rq_e'+i+'"></div></div>';
+    }).join('')||'<div style="color:var(--mute);font-size:13px;padding:6px 0">Хүлээгдэж буй хүсэлт алга ✅</div>';
+    $('rq_done').innerHTML=r.decided.map(function(x){
+      return '<div class="sp">'+(x.decision==='Баталсан'?'✅':'❌')+' <b>'+esc(x.machine)+'</b> '+esc(x.item)+' ×'+esc(x.qty)+
+        '<div class="t">'+esc(x.decision)+' · '+esc(x.by)+' · '+esc(x.time)+(x.note?' · '+esc(x.note):'')+'</div></div>';
+    }).join('')||'<div style="color:var(--mute);font-size:13px">алга</div>';
+  }).catch(function(e){$('rq_list').textContent='⚠️ '+e.message;});
+}
+function rqDecide(i,d){
+  var x=RQ.pending[i]; if(!x) return;
+  var note=prompt(d==='Баталсан'?('Батлах: '+x.machine+' · '+x.item+' ×'+x.qty+'\nТэмдэглэл (заавал биш):'):('Татгалзах шалтгаан:'),'');
+  if(note===null) return;
+  if(d==='Татгалзсан'&&!note.trim()){alert('Шалтгаанаа бичнэ үү.');return;}
+  $('rq_e'+i).innerHTML='<span class="spin"></span>';
+  call('spareDecide',S.token,x.key,d,note).then(function(r){
+    $('rq_e'+i).textContent=(d==='Баталсан'?'✅ Баталлаа'+(r.mailed?' · захиралд имэйл явлаа':''):'❌ Татгалзлаа');
+    if(d==='Баталсан') rqToIssue(x);
+    setTimeout(rqLoad,1200);
+  }).catch(function(e){$('rq_e'+i).textContent='⚠️ '+e.message;});
+}
+function rqToIssue(x){
+  var have=SP.items.filter(function(it){return it.name.toLowerCase()===String(x.item).toLowerCase();})[0];
+  spMode(have?'Кемп':'Дэлгүүр');
+  if(have){ $('sp_itemSel').value=have.name; spShowStock(); } else { $('sp_itemTxt').value=x.item; }
+  $('sp_qty').value=parseFloat(x.qty)||'';
+  var opt=[].filter.call($('sp_recv').options,function(o){return o.value===x.driver;})[0];
+  if(opt){ $('sp_recv').value=x.driver; } $('sp_machine').value=x.machine||'';
+  $('sp_note').value='Жолоочийн хүсэлт '+x.date;
+  $('sp_err').textContent='↓ Баталсан хүсэлтээс бөглөлөө. Олгохдоо шалгаад «Олгох» дарна уу.';
+  $('sp_form').scrollIntoView({behavior:'smooth'});
 }
 
 /* ---- Сэлбэг олголт ---- */
