@@ -161,6 +161,7 @@ window.addEventListener('load', function () {
 
     <!-- Тайлан -->
     <section id="t-rep" class="hide">
+      <div class="card" id="wx" style="display:none"></div>
       <div class="card row">
         <input type="date" id="rdate" class="grow">
         <button class="btn" onclick="loadReport()">Харах</button>
@@ -305,13 +306,13 @@ window.addEventListener('load', function () {
 var S = {token:null, role:null, name:'', history:[]};
 var CHIPS = {
   transport: [
-    ['🦺 Өнөөдрийн ХАБ', {quick:'hab'}], ['📄 Дутуу мэдээ', {quick:'missing'}], ['🔧 Сэлбэг', {quick:'spares'}],
+    ['🦺 Өнөөдрийн ХАБ', {quick:'hab'}], ['🌤 Маргааш', {quick:'weather'}], ['📄 Дутуу мэдээ', {quick:'missing'}], ['🔧 Сэлбэг', {quick:'spares'}],
     ['⚖️ Хэт ачаалал гэж?', 'Хэт ачаалал гэж хэдэн тонноос дээш вэ, юу хийх ёстой вэ?'],
     ['📊 7 хоногийн дүн', 'Сүүлийн 7 хоногийн падаан, тонн, цэнэгийг товч дүгнэ.'],
     ['🚛 Машин…', {machine:true}]
   ],
   hab: [
-    ['🦺 Өнөөдрийн ХАБ', {quick:'hab'}], ['⏰ ХАБ хэзээ?', 'ХАБ гарын үсгийг хэдэн цагаас өмнө зурах ёстой, би хэзээ шалгах вэ?'],
+    ['🦺 Өнөөдрийн ХАБ', {quick:'hab'}], ['🌤 Маргааш', {quick:'weather'}], ['⏰ ХАБ хэзээ?', 'ХАБ гарын үсгийг хэдэн цагаас өмнө зурах ёстой, би хэзээ шалгах вэ?'],
     ['🚫 Хориглох зүйлс', 'Журмын дагуу жолоочид хориглох зүйлс юу вэ?'],
     ['🏎️ Хурдны хязгаар', 'Хурдны хязгаар болон зөрчилтэй жолоочтой хэрхэн ажиллах вэ?'],
     ['📄 Дутуу мэдээ', {quick:'missing'}], ['🚛 Машин…', {machine:true}]
@@ -409,7 +410,21 @@ function ask(){
 $('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}});
 
 /* ---- Тайлан ---- */
+function loadWeather(){
+  call('weather',S.token).then(function(w){
+    if(!w||!w.tomorrow||!w.tomorrow.ok){ $('wx').style.display='none'; return; }
+    var t=w.tomorrow, warn=t.warn&&t.warn.length;
+    $('wx').style.display=''; $('wx').style.borderColor=warn?'var(--warn)':'';
+    $('wx').innerHTML='<div class="row"><b class="grow">🌤 Маргааш · '+esc(w.place)+'</b><span style="font-size:12px;color:var(--mute)">'+esc(t.date)+'</span></div>'+
+      '<div style="display:flex;gap:16px;margin:8px 0;font-size:14px"><div>🌙 Шөнө <b>'+esc(t.tNight)+'°</b><div style="font-size:12px;color:var(--mute)">'+esc(t.night)+'</div></div>'+
+      '<div>☀️ Өдөр <b>'+esc(t.tDay)+'°</b><div style="font-size:12px;color:var(--mute)">'+esc(t.day)+'</div></div></div>'+
+      '<div style="font-size:13px;color:var(--mute)">💨 Салхи '+esc(t.wNight||'-')+'/'+esc(t.wDay||'-')+' м/с · 🌧 Тунадас '+esc(t.pNight||0)+'/'+esc(t.pDay||0)+'%</div>'+
+      (warn?'<div style="margin-top:8px;color:var(--warn);font-size:13px">⚠️ '+esc(t.warn.join(', '))+'. Журам 2.5: Тээврийн менежерийн зөвшөөрөлгүй хөдөлгөөнд оролцохгүй.</div>':'')+
+      '<div style="font-size:11px;color:var(--mute);margin-top:6px">Эх сурвалж: weather.gov.mn</div>';
+  }).catch(function(){ $('wx').style.display='none'; });
+}
 function loadReport(){
+  loadWeather();
   $('rtext').innerHTML='<span class="spin"></span>'; $('kpis').innerHTML='';
   call('dailyReport',S.token,$('rdate').value).then(function(r){
     $('rtext').textContent=r.text; var d=r.data;
